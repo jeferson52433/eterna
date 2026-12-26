@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything not explicitly permitted below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidGiftToken(token) {
+      return token is string && token.size() >= 32 && token.size() <= 128 && token.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isShortStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidLocale(val) {
+      return val in ['en', 'es', 'de'];
+    }
+
+    function isValidBouquet(val) {
+      return val in [
+        'pink-love',
+        'forever-red',
+        'pure-elegance',
+        'sweet-dreams',
+        'golden-heart',
+        'eternal-bloom'
+      ];
+    }
+
+    function isValidTier(val) {
+      return val in ['essential', 'premium', 'ultimate'];
+    }
+
+    function isValidOpening(val) {
+      return val in ['cinematic', 'love-letter', 'magical-garden', 'personal-surprise'];
+    }
+
+    function isValidStatus(val) {
+      return val in ['active', 'pending_payment', 'revoked', 'expired'];
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null || data[field] is timestamp;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'preferredLocale', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'preferredLocale', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254 && data.email == request.auth.token.email
+        && isShortStr(data.displayName, 120)
+        && isValidLocale(data.preferredLocale)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGiftRecord(data, token) {
+      return data.keys().hasAll([
+          'token', 'ownerId', 'orderId', 'bouquetId', 'tier', 'openingStyle', 'status',
+          'recipientName', 'senderName', 'colorHarmony', 'wrappingStyle', 'ribbonStyle',
+          'backgroundTheme', 'visualEffect', 'musicPreset', 'hasLetter', 'hasVoiceNote',
+          'hasVideo', 'photoCount', 'locale', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'token', 'ownerId', 'orderId', 'bouquetId', 'tier', 'openingStyle', 'status',
+          'recipientName', 'senderName', 'colorHarmony', 'wrappingStyle', 'ribbonStyle',
+          'backgroundTheme', 'visualEffect', 'musicPreset', 'scheduledFor', 'expiresAt',
+          'hasLetter', 'hasVoiceNote', 'hasVideo', 'photoCount', 'locale', 'createdAt', 'updatedAt'
+        ])
+        && data.token is string && data.token == token
+        && data.ownerId is string && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid
+        && isValidId(data.orderId)
+        && isValidBouquet(data.bouquetId)
+        && isValidTier(data.tier)
+        && isValidOpening(data.openingStyle)
+        && isValidStatus(data.status)
+        && isShortStr(data.recipientName, 100) && data.recipientName.size() >= 1
+        && isShortStr(data.senderName, 100) && data.senderName.size() >= 1
+        && isShortStr(data.colorHarmony, 40)
+        && isShortStr(data.wrappingStyle, 40)
+        && isShortStr(data.ribbonStyle, 40)
+        && isShortStr(data.backgroundTheme, 40)
+        && isShortStr(data.visualEffect, 40)
+        && isShortStr(data.musicPreset, 40)
+        && data.hasLetter is bool
+        && data.hasVoiceNote is bool
+        && data.hasVideo is bool
+        && data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 10
+        && isValidLocale(data.locale)
+        && isOptionalTimestamp(data, 'scheduledFor')
+        && isOptionalTimestamp(data, 'expiresAt')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isOptionalStr(data, field, maxLen) {
+      return !(field in data) || data[field] == null || isShortStr(data[field], maxLen);
+    }
+
+    function isOptionalYouTubeId(data) {
+      return !('youtubeVideoId' in data)
+        || data.youtubeVideoId == null
+        || (data.youtubeVideoId is string && data.youtubeVideoId.matches('^[a-zA-Z0-9_\\-]{11}$'));
+    }
+
+    function isValidCustomFlower(f) {
+      return f is map
+        && f.keys().hasAll(['id', 'kind', 'hue', 'sat', 'lightBase', 'size', 'petals', 'cx', 'cy', 'cz', 'tilt', 'turn'])
+        && f.keys().hasOnly(['id', 'kind', 'hue', 'sat', 'lightBase', 'size', 'petals', 'cx', 'cy', 'cz', 'tilt', 'turn'])
+        && f.id is string && f.id.size() >= 1 && f.id.size() <= 24 && f.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && f.kind in ['lily', 'rose', 'orchid']
+        && f.hue is int && f.hue >= 0 && f.hue <= 360
+        && f.sat is int && f.sat >= 0 && f.sat <= 100
+        && f.lightBase is int && f.lightBase >= -20 && f.lightBase <= 25
+        && f.size is int && f.size >= 55 && f.size <= 150
+        && f.petals is int && f.petals >= 5 && f.petals <= 12
+        && f.cx is int && f.cx >= -160 && f.cx <= 160
+        && f.cy is int && f.cy >= -130 && f.cy <= 90
+        && f.cz is int && f.cz >= -100 && f.cz <= 120
+        && (f.tilt is int || f.tilt is float) && f.tilt >= -0.2 && f.tilt <= 1.0
+        && (f.turn is int || f.turn is float) && f.turn >= -1.6 && f.turn <= 1.6;
+    }
+
+    function isOptionalCustomBouquet(data) {
+      return !('customBouquet' in data)
+        || data.customBouquet == null
+        || (
+          data.customBouquet is map
+          && data.customBouquet.keys().hasAll([
+            'version', 'flowers', 'stemHue', 'leafHue', 'leafCount',
+            'glowHex', 'petalColor', 'moonColor', 'showMoon', 'showStars', 'showPetals'
+          ])
+          && data.customBouquet.keys().hasOnly([
+            'version', 'flowers', 'stemHue', 'leafHue', 'leafCount',
+            'glowHex', 'petalColor', 'moonColor', 'showMoon', 'showStars', 'showPetals'
+          ])
+          && data.customBouquet.version == 1
+          && data.customBouquet.flowers is list
+          && data.customBouquet.flowers.size() <= 8
+          && (data.customBouquet.flowers.size() == 0 || isValidCustomFlower(data.customBouquet.flowers[0]))
+          && data.customBouquet.stemHue is int && data.customBouquet.stemHue >= 60 && data.customBouquet.stemHue <= 180
+          && data.customBouquet.leafHue is int && data.customBouquet.leafHue >= 60 && data.customBouquet.leafHue <= 180
+          && data.customBouquet.leafCount is int && data.customBouquet.leafCount >= 0 && data.customBouquet.leafCount <= 10
+          && data.customBouquet.glowHex is string && data.customBouquet.glowHex.matches('^#[0-9a-fA-F]{6}$')
+          && data.customBouquet.petalColor is string && data.customBouquet.petalColor.matches('^#[0-9a-fA-F]{6}$')
+          && data.customBouquet.moonColor is string && data.customBouquet.moonColor.matches('^#[0-9a-fA-F]{6}$')
+          && data.customBouquet.showMoon is bool
+          && data.customBouquet.showStars is bool
+          && data.customBouquet.showPetals is bool
+        );
+    }
+
+    function isValidGiftPayload(data) {
+      return data.keys().hasAll([
+          'ownerId', 'dedication', 'letter', 'musicPreset', 'animationStyle', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'dedication', 'letter', 'letterTitle', 'letterDate', 'letterSignature',
+          'letterFont', 'letterPaper', 'songDedication', 'musicWaitForPlay', 'closingMessage',
+          'memories', 'customBouquet', 'youtubeVideoId', 'youtubeTitle', 'youtubeChannel', 'youtubeThumbnail',
+          'youtubeDuration', 'musicPreset', 'animationStyle', 'mediaNotice', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isShortStr(data.dedication, 280)
+        && isShortStr(data.letter, 4000)
+        && isOptionalStr(data, 'letterTitle', 140)
+        && isOptionalStr(data, 'letterDate', 60)
+        && isOptionalStr(data, 'letterSignature', 100)
+        && isOptionalStr(data, 'letterFont', 40)
+        && isOptionalStr(data, 'letterPaper', 40)
+        && isOptionalStr(data, 'songDedication', 200)
+        && (!('musicWaitForPlay' in data) || data.musicWaitForPlay == null || data.musicWaitForPlay is bool)
+        && isOptionalStr(data, 'closingMessage', 400)
+        && (!('memories' in data) || data.memories == null || (data.memories is list && data.memories.size() <= 6))
+        && isOptionalCustomBouquet(data)
+        && isOptionalYouTubeId(data)
+        && isOptionalStr(data, 'youtubeTitle', 200)
+        && isOptionalStr(data, 'youtubeChannel', 120)
+        && isOptionalStr(data, 'youtubeThumbnail', 300)
+        && isOptionalStr(data, 'youtubeDuration', 20)
+        && isShortStr(data.musicPreset, 40)
+        && isShortStr(data.animationStyle, 40)
+        && isOptionalStr(data, 'mediaNotice', 500)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderRecord(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'ownerId', 'giftToken', 'bouquetId', 'tier', 'amountCents',
+          'currency', 'paymentMode', 'status', 'recipientName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'ownerId', 'giftToken', 'bouquetId', 'tier', 'amountCents',
+          'currency', 'paymentMode', 'status', 'recipientName', 'discountCode',
+          'discountCents', 'stripeSessionId', 'createdAt'
+        ])
+        && data.orderId is string && data.orderId == orderId
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidGiftToken(data.giftToken)
+        && isValidBouquet(data.bouquetId)
+        && isValidTier(data.tier)
+        && data.amountCents is int && data.amountCents >= 50 && data.amountCents <= 100000
+        && data.currency == 'EUR'
+        && data.paymentMode in ['stripe', 'stripe_test', 'demo']
+        && data.status in ['pending_payment', 'paid', 'failed', 'demo_completed']
+        && isShortStr(data.recipientName, 100) && data.recipientName.size() >= 1
+        && (!('discountCode' in data) || data.discountCode == null || isShortStr(data.discountCode, 32))
+        && (!('discountCents' in data) || data.discountCents == null || (data.discountCents is int && data.discountCents >= 0 && data.discountCents <= 100000))
+        && (!('stripeSessionId' in data) || data.stripeSessionId == null || isShortStr(data.stripeSessionId, 160))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidThankYouNote(data, noteId) {
+      return data.keys().hasAll(['id', 'senderName', 'message', 'createdAt'])
+        && data.keys().hasOnly(['id', 'senderName', 'message', 'createdAt'])
+        && data.id is string && data.id == noteId && isValidId(data.id)
+        && isShortStr(data.senderName, 80) && data.senderName.size() >= 1
+        && isShortStr(data.message, 600) && data.message.size() >= 1
+        && data.createdAt is timestamp;
+    }
+
+    function isGiftOwner(token) {
+      return isSignedIn() && get(/databases/$(database)/documents/gifts/$(token)).data.ownerId == request.auth.uid;
+    }
+
+    function isGiftUnlockable(token) {
+      let gift = get(/databases/$(database)/documents/gifts/$(token)).data;
+      return gift.status == 'active'
+        && (!('scheduledFor' in gift) || gift.scheduledFor == null || gift.scheduledFor <= request.time)
+        && (!('expiresAt' in gift) || gift.expiresAt == null || gift.expiresAt > request.time);
+    }
+
+    // ---------- Private User Profiles (Strict PII Isolation) ----------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLocale', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && existing().uid == request.auth.uid;
+    }
+
+    // ---------- Digital Gifts (Capability Token Envelope) ----------
+    match /gifts/{token} {
+      // Single-document read requires knowing the unpredictable 256-bit token (no account required for recipients).
+      allow get: if isValidGiftToken(token);
+      // Listing is strictly locked to the authenticated owner's own gifts.
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidGiftToken(token)
+        && isValidGiftRecord(incoming(), token)
+        && incoming().status == 'pending_payment'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidGiftToken(token)
+        && isValidGiftRecord(incoming(), token)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().token == existing().token
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update status (revoke / reactivate / expire)
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          // Action: Update delivery schedule or expiry
+          || incoming().diff(existing()).affectedKeys().hasOnly(['scheduledFor', 'expiresAt', 'updatedAt'])
+          // Action: Update recipient or sender display names and opening style
+          || incoming().diff(existing()).affectedKeys().hasOnly(['recipientName', 'senderName', 'openingStyle', 'updatedAt'])
+        );
+
+      allow delete: if isVerified()
+        && isValidGiftToken(token)
+        && existing().ownerId == request.auth.uid;
+
+      // ---------- Private Gift Content Payload ----------
+      match /content/payload {
+        allow get: if isValidGiftToken(token) && (isGiftOwner(token) || isGiftUnlockable(token));
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidGiftToken(token)
+          && isValidGiftPayload(incoming())
+          && incoming().updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/gifts/$(token)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerified()
+          && isValidGiftToken(token)
+          && isValidGiftPayload(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'dedication', 'letter', 'letterTitle', 'letterDate', 'letterSignature',
+            'letterFont', 'letterPaper', 'songDedication', 'musicWaitForPlay',
+            'closingMessage', 'memories', 'customBouquet', 'youtubeVideoId', 'youtubeTitle',
+            'youtubeChannel', 'youtubeThumbnail', 'youtubeDuration',
+            'musicPreset', 'animationStyle', 'mediaNotice', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified()
+          && isValidGiftToken(token)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // ---------- Recipient Thank-You Replies (Write via unlockable link, Read owner-only) ----------
+      match /thankYou/{noteId} {
+        allow get: if isValidGiftToken(token) && isValidId(noteId) && isGiftOwner(token);
+        allow list: if isValidGiftToken(token) && isGiftOwner(token);
+        allow create: if isValidGiftToken(token)
+          && isValidId(noteId)
+          && isValidThankYouNote(incoming(), noteId)
+          && incoming().createdAt == request.time
+          && isGiftUnlockable(token);
+        allow update: if false;
+        allow delete: if isVerified() && isValidGiftToken(token) && isValidId(noteId) && isGiftOwner(token);
+      }
+    }
+
+    // ---------- Private Order Ledger (Immutable Order Records) ----------
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && isValidOrderRecord(incoming(), orderId)
+        && incoming().createdAt == request.time
+        && getAfter(/databases/$(database)/documents/gifts/$(incoming().giftToken)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrderRecord(incoming(), orderId)
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().orderId == existing().orderId
+        && incoming().giftToken == existing().giftToken
+        && incoming().createdAt == existing().createdAt
+        && existing().status == 'pending_payment'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'stripeSessionId']);
+      allow delete: if false;
+    }
+  }
+}

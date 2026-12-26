@@ -1,0 +1,393 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private customer account profile. Strictly owner-only.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "preferredLocale": {
+          "type": "string",
+          "enum": ["en", "es", "de"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "preferredLocale", "createdAt", "updatedAt"]
+    },
+    "GiftRecord": {
+      "title": "GiftRecord",
+      "description": "Capability-gated digital gift envelope metadata keyed by unpredictable private token.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bouquetId": {
+          "type": "string",
+          "enum": [
+            "pink-love",
+            "forever-red",
+            "pure-elegance",
+            "sweet-dreams",
+            "golden-heart",
+            "eternal-bloom"
+          ]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["essential", "premium", "ultimate"]
+        },
+        "openingStyle": {
+          "type": "string",
+          "enum": ["cinematic", "love-letter", "magical-garden", "personal-surprise"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending_payment", "revoked", "expired"]
+        },
+        "recipientName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "colorHarmony": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "wrappingStyle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ribbonStyle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "backgroundTheme": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "visualEffect": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "musicPreset": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "scheduledFor": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "hasLetter": {
+          "type": "boolean"
+        },
+        "hasVoiceNote": {
+          "type": "boolean"
+        },
+        "hasVideo": {
+          "type": "boolean"
+        },
+        "photoCount": {
+          "type": "number"
+        },
+        "locale": {
+          "type": "string",
+          "enum": ["en", "es", "de"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "token",
+        "ownerId",
+        "orderId",
+        "bouquetId",
+        "tier",
+        "openingStyle",
+        "status",
+        "recipientName",
+        "senderName",
+        "colorHarmony",
+        "wrappingStyle",
+        "ribbonStyle",
+        "backgroundTheme",
+        "visualEffect",
+        "musicPreset",
+        "hasLetter",
+        "hasVoiceNote",
+        "hasVideo",
+        "photoCount",
+        "locale",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GiftPayload": {
+      "title": "GiftPayload",
+      "description": "Private gift message and personalized content unlocked only when the gift is active and past scheduledFor and before expiresAt.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dedication": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "letter": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "letterTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "letterDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "letterSignature": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "letterFont": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "letterPaper": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "songDedication": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "musicWaitForPlay": {
+          "type": "boolean"
+        },
+        "closingMessage": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "memories": {
+          "type": "array",
+          "maxItems": 6
+        },
+        "customBouquet": {
+          "type": "object",
+          "description": "Owner-designed custom 3D luminous bouquet (up to 8 flowers, stems/leaves, night sky toggles)."
+        },
+        "youtubeVideoId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]{11}$"
+        },
+        "youtubeTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "youtubeChannel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "youtubeThumbnail": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "youtubeDuration": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "musicPreset": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "animationStyle": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "mediaNotice": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "dedication", "letter", "musicPreset", "animationStyle", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Private customer order record for Stripe payments.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "giftToken": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bouquetId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["essential", "premium", "ultimate"]
+        },
+        "amountCents": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR"]
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["stripe", "stripe_test", "demo"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["demo_completed", "pending_payment", "paid", "failed"]
+        },
+        "discountCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "discountCents": {
+          "type": "number"
+        },
+        "stripeSessionId": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "recipientName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "ownerId",
+        "giftToken",
+        "bouquetId",
+        "tier",
+        "amountCents",
+        "currency",
+        "paymentMode",
+        "status",
+        "recipientName",
+        "createdAt"
+      ]
+    },
+    "ThankYouNote": {
+      "title": "ThankYouNote",
+      "description": "Recipient thank-you reply submitted on an unlocked gift. Owner-readable and owner-deletable only.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "senderName", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile containing PII (email), strictly readable and writable only by the owning user."
+    },
+    "/gifts/{token}": {
+      "schema": { "$ref": "#/entities/GiftRecord" },
+      "description": "Digital gift envelope keyed by a 256-bit unpredictable token. Single-doc get requires knowing the exact token; list is strictly restricted to ownerId == request.auth.uid."
+    },
+    "/gifts/{token}/content/payload": {
+      "schema": { "$ref": "#/entities/GiftPayload" },
+      "description": "Private dedication and letter unlocked only to the owner or when parent gift status is active and within schedule/expiry window."
+    },
+    "/gifts/{token}/thankYou/{noteId}": {
+      "schema": { "$ref": "#/entities/ThankYouNote" },
+      "description": "Recipient thank-you replies created when the gift is unlocked; readable and deletable only by the gift owner."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Customer order records strictly restricted to ownerId == request.auth.uid."
+    }
+  }
+}

@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-literary: "Lora", Georgia, "Times New Roman", serif;
+  --font-signature: "Pinyon Script", "Cormorant Garamond", cursive;
+
+  --color-obsidian: #0A0608;
+  --color-velvet: #140B0F;
+  --color-burgundy-deep: #2B0D18;
+  --color-burgundy: #4A1525;
+  --color-rose-soft: #E3A5B5;
+  --color-champagne: #D4AF7A;
+  --color-champagne-muted: #B8935F;
+  --color-ivory: #F5EFE8;
+  --color-sand: #C4B3A8;
+  --color-sand-dim: #8D7C73;
+}
+
+@layer base {
+  html {
+    background-color: #0A0608;
+    color: #F5EFE8;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button, a {
+    cursor: pointer;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #D4AF7A;
+    outline-offset: 2px;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0A0608;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3A2229;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #D4AF7A;
+}
+
+/* Ambient petal fall animation (compositor-only transform + opacity) */
+@keyframes eterna-petal-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg) scale(0.85);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--petal-drift, 40px), 108vh, 0) rotate(var(--petal-rot, 240deg)) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes eterna-shimmer-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(var(--dx, 10px), var(--dy, -20px), 0) scale(1);
+  }
+  100% {
+    transform: translate3d(calc(var(--dx, 10px) * 1.8), calc(var(--dy, -20px) * 1.8), 0) scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes eterna-candle-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes eterna-star-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eterna-petal,
+  .eterna-shimmer,
+  .eterna-candle,
+  .eterna-star {
+    animation: none !important;
+  }
+}
+
+.eterna-petal {
+  animation: eterna-petal-fall var(--petal-dur, 12s) linear var(--petal-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.eterna-shimmer {
+  animation: eterna-shimmer-drift var(--shimmer-dur, 5s) ease-in-out var(--shimmer-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.eterna-candle {
+  animation: eterna-candle-pulse 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.eterna-star {
+  animation: eterna-star-twinkle var(--star-dur, 3.6s) ease-in-out var(--star-delay, 0s) infinite;
+  will-change: transform, opacity;
+}

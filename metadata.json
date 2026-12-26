@@ -1,0 +1,6 @@
+{
+  "name": "ETERNA",
+  "description": "Make every feeling unforgettable. Create, customize, and share luxury digital flower bouquets with private gift links and cinematic opening experiences.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
